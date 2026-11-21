@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: Deterministic Expense Splitter API
+  version: 1.0.0
+  description: >
+    Stateless expense splitting for INR amounts. The operation path selects the split method.
+    Request amounts are positive JSON numbers with at most two fractional digits in the
+    submitted representation: 1.23 is accepted, while 1.230 is rejected. Successful response
+    amount, share, and total number tokens are serialized with exactly two fractional digits.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/split/equal:
+    post:
+      operationId: splitExpenseEqually
+      summary: Split an expense equally
+      description: >
+        Divides the amount among participants. Any remaining paise are assigned in participant
+        request order. An unsupported path or HTTP method is a routing error (404 or 405);
+        invalid request data is a 400 validation problem.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EqualSplitRequest'
+            example:
+              amount: 100.00
+              participants:
+                - participantId: A
+                - participantId: B
+                - participantId: C
+      responses:
+        '200':
+          description: The expense split was calculated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SplitResponse'
+              example:
+                amount: 100.00
+                method: equal
+                shares:
+                  - participantId: A
+                    amount: 33.34
+                  - participantId: B
+                    amount: 33.33
+                  - participantId: C
+                    amount: 33.33
+                totalAllocated: 100.00
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/split/percentage:
+    post:
+      operationId: splitExpenseByPercentage
+      summary: Split an expense by percentages
+      description: >
+        Requires one percentage per participant. Percentages must be between 0 and 100
+        inclusive and total exactly 100. Shares use largest-remainder allocation; equal
+        remainders are resolved in participant request order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PercentageSplitRequest'
+            example:
+              amount: 1000.00
+              participants:
+                - participantId: A
+                  percentage: 60
+                - participantId: B
+                  percentage: 40
+      responses:
+        '200':
+          description: The expense split was calculated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SplitResponse'
+              example:
+                amount: 1000.00
+                method: percentage
+                shares:
+                  - participantId: A
+                    amount: 600.00
+                  - participantId: B
+                    amount: 400.00
+                totalAllocated: 1000.00
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+components:
+  schemas:
+    EqualSplitRequest:
+      type: object
+      description: Both amount and participants are required.
+      required:
+        - amount
+        - participants
+      properties:
+        amount:
+          $ref: '#/components/schemas/ExpenseAmount'
+        participants:
+          type: array
+          minItems: 1
+          description: >
+            Participant IDs must be unique by exact, case-sensitive string comparison.
+            Participant order determines equal-split remainder allocation.
+          items:
+            $ref: '#/components/schemas/EqualParticipant'
+    PercentageSplitRequest:
+      type: object
+      description: Both amount and participants are required.
+      required:
+        - amount
+        - participants
+      properties:
+        amount:
+          $ref: '#/components/schemas/ExpenseAmount'
+        participants:
+          type: array
+          minItems: 1
+          description: >
+            Participant IDs must be unique by exact, case-sensitive string comparison.
+            Percentages must total exactly 100; participant order breaks ties.
+          items:
+            $ref: '#/components/schemas/PercentageParticipant'
+    ExpenseAmount:
+      type: number
+      exclusiveMinimum: 0
+      multipleOf: 0.01
+      description: >
+        Positive INR JSON number with at most two fractional digits in its submitted
+        representation. The numeric value 1.23 is accepted; the representation 1.230 is
+        rejected. This scale rule is enforced by request validation, not by multipleOf alone.
+      examples:
+        - 100.00
+    EqualParticipant:
+      type: object
+      required:
+        - participantId
+      properties:
+        participantId:
+          $ref: '#/components/schemas/ParticipantId'
+    PercentageParticipant:
+      type: object
+      required:
+        - participantId
+        - percentage
+      properties:
+        participantId:
+          $ref: '#/components/schemas/ParticipantId'
+        percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Decimal percentage; all participant percentages must total exactly 100.
+          examples:
+            - 60
+    ParticipantId:
+      type: string
+      minLength: 1
+      pattern: '\S'
+      description: >
+        Nonblank identifier, unique within a request using exact, case-sensitive comparison.
+        For example, "Alice" and "alice" are distinct IDs; repeating "Alice" is invalid.
+    SplitResponse:
+      type: object
+      required:
+        - amount
+        - method
+        - shares
+        - totalAllocated
+      properties:
+        amount:
+          $ref: '#/components/schemas/ExpenseAmount'
+        method:
+          type: string
+          enum:
+            - equal
+            - percentage
+        shares:
+          type: array
+          description: Returned in participant request order.
+          items:
+            $ref: '#/components/schemas/SplitShare'
+        totalAllocated:
+          type: number
+          multipleOf: 0.01
+          description: >
+            Exact sum of all shares. The raw JSON number token is represented with exactly
+            two fractional digits; numeric correctness is evaluated independently of token
+            formatting.
+    SplitShare:
+      type: object
+      required:
+        - participantId
+        - amount
+      properties:
+        participantId:
+          $ref: '#/components/schemas/ParticipantId'
+        amount:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          description: >
+            Nonnegative share. The raw JSON number token is represented with exactly two
+            fractional digits; numeric correctness is evaluated independently of token
+            formatting.
+    ValidationProblem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Problem type URI reference; about:blank when no specialized type applies.
+        title:
+          type: string
+        status:
+          type: integer
+          const: 400
+        detail:
+          type: string
+          description: Human-readable validation message.
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Stable machine-readable validation code.
+          examples:
+            - INVALID_PERCENTAGES
+        field:
+          type: string
+          description: Relevant request field when known.
+  responses:
+    ValidationProblem:
+      description: >
+        Request data is invalid, including when a required request field or participant
+        property is missing.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+          example:
+            type: about:blank
+            title: Invalid request
+            status: 400
+            detail: Percentages must total exactly 100.
+            code: INVALID_PERCENTAGES
+            field: participants
+    NotFound:
+      description: No API path matches the requested URL.
+    MethodNotAllowed:
+      description: The HTTP method is not supported by the matched API path.

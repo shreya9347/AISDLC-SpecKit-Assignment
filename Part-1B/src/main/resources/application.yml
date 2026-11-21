@@ -1,0 +1,11 @@
+categorizer:
+  provider:
+    model: ${CATEGORIZER_PROVIDER_MODEL:gemini-3.1-flash-lite}
+    base-url:
+    api-version:
+    timeout: 20s
+    retry-delay: 250ms
+
+spring:
+  jackson:
+    default-property-inclusion: non_null

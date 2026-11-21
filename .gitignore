@@ -1,0 +1,12 @@
+target/
+build/
+.gradle/
+*.class
+*.log
+.env*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

@@ -1,0 +1,92 @@
+package com.example.expensecategorizer.evaluation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.expensecategorizer.api.dto.CategorizationResponse;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SemanticEvaluatorTest {
+
+    private final SemanticEvaluator evaluator = new SemanticEvaluator();
+
+    @Test
+    void acceptsActualC08AmbiguousExplanation() {
+        EvaluationCase c08 = uncertainCase(
+                "C08",
+                "Gift card that could be used for dining or shopping");
+
+        CategorizationResponse response = new CategorizationResponse(
+                "Others",
+                new BigDecimal("0.4"),
+                "The gift card is versatile and can be used for either dining or shopping, "
+                        + "making it impossible to assign a single definitive category.");
+
+        assertThat(evaluator.evaluate(c08, response)).isTrue();
+    }
+
+    @Test
+    void acceptsActualC09InsufficientInformationExplanation() {
+        EvaluationCase c09 = uncertainCase(
+                "C09",
+                "Miscellaneous card transaction");
+
+        CategorizationResponse response = new CategorizationResponse(
+                "Others",
+                new BigDecimal("0.2"),
+                "The description 'Miscellaneous card transaction' is too vague "
+                        + "to determine the specific nature of the purchase.");
+
+        assertThat(evaluator.evaluate(c09, response)).isTrue();
+    }
+
+    @Test
+    void acceptsSemanticallyEquivalentUncertaintyPhrases() {
+        EvaluationCase c08 = uncertainCase("C08", "Ambiguous purchase");
+
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "The category is unclear because there are multiple plausible uses."))).isTrue();
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "There is not enough information to determine the category."))).isTrue();
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "It is impossible to assign a single definitive category."))).isTrue();
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "I cannot determine the category with the available description."))).isTrue();
+    }
+
+    @Test
+    void rejectsGenericOrNonUncertaintyExplanations() {
+        EvaluationCase c08 = uncertainCase("C08", "Ambiguous purchase");
+
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "It could be used either for dining or shopping."))).isFalse();
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "The purchase is valid and the category is known."))).isFalse();
+        assertThat(evaluator.evaluate(c08, responseWith(
+                "The description includes a verb that means determine an amount."))).isFalse();
+        assertThat(evaluator.evaluate(c08, responseWith(null))).isFalse();
+    }
+
+    private EvaluationCase uncertainCase(String caseId, String description) {
+        List<String> tags = caseId.equals("C09")
+                ? List.of("ambiguous", "insufficient-information")
+                : List.of("ambiguous", "others");
+        return new EvaluationCase(
+                caseId,
+                "CATEGORIZATION",
+                new EvaluationInput(description, 100),
+                "Others",
+                null,
+                "Return Others and communicate uncertainty",
+                List.of(),
+                tags);
+    }
+
+    private CategorizationResponse responseWith(String explanation) {
+        return new CategorizationResponse(
+                "Others",
+                new BigDecimal("0.4"),
+                explanation);
+    }
+}

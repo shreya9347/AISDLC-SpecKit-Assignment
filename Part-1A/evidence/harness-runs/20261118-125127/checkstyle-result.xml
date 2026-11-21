@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<checkstyle version="10.21.4">
+<file name="C:\Users\hp\Desktop\AISDLC-SpecKit-Assignment\Part-1A\src\main\java\com\example\expensesplitter\exception\ExpenseSplitValidationException.java">
+<error line="6" column="5" severity="warning" message="&apos;VARIABLE_DEF&apos; should be separated from previous line." source="com.puppycrawl.tools.checkstyle.checks.whitespace.EmptyLineSeparatorCheck"/>
+</file>
+<file name="C:\Users\hp\Desktop\AISDLC-SpecKit-Assignment\Part-1A\src\main\java\com\example\expensesplitter\service\ExpenseSplitService.java">
+<error line="22" column="5" severity="warning" message="&apos;VARIABLE_DEF&apos; should be separated from previous line." source="com.puppycrawl.tools.checkstyle.checks.whitespace.EmptyLineSeparatorCheck"/>
+</file>
+</checkstyle>

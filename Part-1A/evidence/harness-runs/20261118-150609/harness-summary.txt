@@ -1,0 +1,6 @@
+﻿Harness run: 20261118-150609
+Overall: PASS
+
+checkstyle: PASS (exit 0) - .\mvnw.cmd -B -ntp checkstyle:checkstyle checkstyle:check
+spotbugs-findsecbugs: PASS (exit 0) - .\mvnw.cmd -B -ntp compile spotbugs:check
+surefire-tests: PASS (exit 0) - .\mvnw.cmd -B -ntp test

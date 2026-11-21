@@ -1,0 +1,36 @@
+﻿{
+    "runId":  "20261118-145339",
+    "startedAt":  "2026-11-18T14:53:39.3018368+05:30",
+    "completedAt":  "2026-11-18T14:58:59.1067117+05:30",
+    "projectDirectory":  "C:\\Users\\hp\\Desktop\\AISDLC-SpecKit-Assignment\\Part-1A",
+    "overallStatus":  "FAIL",
+    "gates":  [
+                  {
+                      "name":  "checkstyle",
+                      "command":  ".\\mvnw.cmd -B -ntp checkstyle:checkstyle checkstyle:check",
+                      "status":  "PASS",
+                      "exitCode":  0,
+                      "stdoutLog":  "checkstyle.stdout.log",
+                      "stderrLog":  "checkstyle.stderr.log"
+                  },
+                  {
+                      "name":  "spotbugs-findsecbugs",
+                      "command":  ".\\mvnw.cmd -B -ntp spotbugs:check",
+                      "status":  "FAIL",
+                      "exitCode":  1,
+                      "stdoutLog":  "spotbugs-findsecbugs.stdout.log",
+                      "stderrLog":  "spotbugs-findsecbugs.stderr.log"
+                  },
+                  {
+                      "name":  "surefire-tests",
+                      "command":  ".\\mvnw.cmd -B -ntp test",
+                      "status":  "PASS",
+                      "exitCode":  0,
+                      "stdoutLog":  "surefire-tests.stdout.log",
+                      "stderrLog":  "surefire-tests.stderr.log"
+                  }
+              ],
+    "artifactWarnings":  [
+
+                         ]
+}
